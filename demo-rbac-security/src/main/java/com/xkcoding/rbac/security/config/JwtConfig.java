@@ -1,7 +1,12 @@
 package com.xkcoding.rbac.security.config;
 
+import cn.hutool.core.util.StrUtil;
+import io.jsonwebtoken.io.Decoders;
+import io.jsonwebtoken.security.Keys;
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+
+import javax.crypto.SecretKey;
 
 /**
  * <p>
@@ -15,9 +20,20 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @Data
 public class JwtConfig {
     /**
-     * jwt 加密 key，默认值：xkcoding.
+     * Base64-encoded, at least 256-bit JWT HMAC key supplied by the environment.
      */
-    private String key = "xkcoding";
+    private String key;
+
+    public SecretKey signingKey() {
+        if (StrUtil.isBlank(key)) {
+            throw new IllegalStateException("A Base64-encoded JWT signing key must be configured");
+        }
+        try {
+            return Keys.hmacShaKeyFor(Decoders.BASE64.decode(key));
+        } catch (RuntimeException exception) {
+            throw new IllegalStateException("The JWT signing key must be valid Base64 and at least 256 bits", exception);
+        }
+    }
 
     /**
      * jwt 过期时间，默认值：600000 {@code 10 分钟}.

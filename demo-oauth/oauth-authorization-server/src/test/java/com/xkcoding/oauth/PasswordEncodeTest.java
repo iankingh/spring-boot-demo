@@ -4,6 +4,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * .
  *
@@ -15,8 +18,11 @@ public class PasswordEncodeTest {
     private PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     @Test
-    public void getPasswordWhenPassed() {
-        System.out.println(passwordEncoder.encode("oauth2"));
-        System.out.println(passwordEncoder.encode("123456"));
+    void generatedPasswordHashCanBeVerified() {
+        String password = "local-demo-password";
+        String encoded = passwordEncoder.encode(password);
+
+        assertNotEquals(password, encoded);
+        assertTrue(passwordEncoder.matches(password, encoded));
     }
 }

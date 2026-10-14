@@ -41,7 +41,7 @@ spring:
         min-idle: 0
 jwt:
   config:
-    key: xkcoding
+    key: ${DEMO_RBAC_SECURITY_JWT_SECRET}
     ttl: 600000
     remember: 604800000
 logging:

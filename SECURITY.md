@@ -22,6 +22,11 @@ Credentials instantiated directly by integration tests (for example, local
 code-generator database tests and OAuth test users) are test fixtures only; do
 not reuse them outside an isolated local test environment.
 
+The `demo-rbac-security` JWT example requires
+`DEMO_RBAC_SECURITY_JWT_SECRET`, a Base64-encoded random value of at least 32
+bytes. Generate and provision it separately for each local or deployed
+environment; no shared/default signing key is included.
+
 ## Demo key material
 
 This repository intentionally keeps two historical key stores so the Java 8 examples remain reproducible:

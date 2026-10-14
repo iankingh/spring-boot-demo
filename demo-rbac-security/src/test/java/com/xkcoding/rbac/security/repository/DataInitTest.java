@@ -113,8 +113,8 @@ public class DataInitTest extends SpringBootDemoRbacSecurityApplicationTests {
         role.setId(snowflake.nextId());
         role.setName(isAdmin ? "管理员" : "普通用户");
         role.setDescription(isAdmin ? "超级管理员" : "普通用户");
-        role.setCreateTime(DateUtil.current(false));
-        role.setUpdateTime(DateUtil.current(false));
+        role.setCreateTime(DateUtil.current() / 1000);
+        role.setUpdateTime(DateUtil.current() / 1000);
         roleDao.save(role);
         return role;
     }
@@ -130,8 +130,8 @@ public class DataInitTest extends SpringBootDemoRbacSecurityApplicationTests {
         user.setPhone(isAdmin ? "17300000000" : "17300001111");
         user.setSex(1);
         user.setStatus(1);
-        user.setCreateTime(DateUtil.current(false));
-        user.setUpdateTime(DateUtil.current(false));
+        user.setCreateTime(DateUtil.current() / 1000);
+        user.setUpdateTime(DateUtil.current() / 1000);
         userDao.save(user);
         return user;
     }

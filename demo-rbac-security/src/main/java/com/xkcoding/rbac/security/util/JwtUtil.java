@@ -22,6 +22,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
+import javax.crypto.SecretKey;
 
 /**
  * <p>
@@ -53,12 +54,12 @@ public class JwtUtil {
      */
     public String createJWT(Boolean rememberMe, Long id, String subject, List<String> roles, Collection<? extends GrantedAuthority> authorities) {
         Date now = new Date();
-        JwtBuilder builder = Jwts.builder().setId(id.toString()).setSubject(subject).setIssuedAt(now).signWith(SignatureAlgorithm.HS256, jwtConfig.getKey()).claim("roles", roles).claim("authorities", authorities);
+        JwtBuilder builder = Jwts.builder().id(id.toString()).subject(subject).issuedAt(now).signWith(signingKey(), Jwts.SIG.HS256).claim("roles", roles).claim("authorities", authorities);
 
         // 设置过期时间
         Long ttl = rememberMe ? jwtConfig.getRemember() : jwtConfig.getTtl();
         if (ttl > 0) {
-            builder.setExpiration(DateUtil.offsetMillisecond(now, ttl.intValue()));
+            builder.expiration(DateUtil.offsetMillisecond(now, ttl.intValue()));
         }
 
         String jwt = builder.compact();
@@ -87,7 +88,7 @@ public class JwtUtil {
      */
     public Claims parseJWT(String jwt) {
         try {
-            Claims claims = Jwts.parser().setSigningKey(jwtConfig.getKey()).parseClaimsJws(jwt).getBody();
+            Claims claims = Jwts.parser().verifyWith(signingKey()).build().parseSignedClaims(jwt).getPayload();
 
             String username = claims.getSubject();
             String redisKey = Consts.REDIS_JWT_KEY_PREFIX + username;
@@ -120,6 +121,10 @@ public class JwtUtil {
             log.error("Token 参数不存在");
             throw new SecurityException(Status.TOKEN_PARSE_ERROR);
         }
+    }
+
+    private SecretKey signingKey() {
+        return jwtConfig.signingKey();
     }
 
     /**

@@ -4,11 +4,10 @@ server:
 spring:
   datasource:
     url: jdbc:mysql://localhost:3306/oauth?allowPublicKeyRetrieval=true&sslMode=VERIFY_IDENTITY
-    username: root
+    username: ${DEMO_OAUTH_DB_USERNAME}
     password: ${DEMO_OAUTH_OAUTH_AUTHORIZATION_SERVER_SRC_MAIN_RESOURCES_PASSWORD}
     hikari:
       data-source-properties:
-        useSSL: false
         serverTimezone: GMT+8
         useUnicode: true
         characterEncoding: utf8
@@ -16,6 +15,14 @@ spring:
     hibernate:
       ddl-auto: update
     show-sql: true
+
+demo:
+  oauth:
+    issuer: ${DEMO_OAUTH_ISSUER:http://localhost:8080}
+    key-store-location: ${DEMO_OAUTH_KEYSTORE_LOCATION:classpath:oauth2.jks}
+    key-store-password: ${DEMO_OAUTH_KEYSTORE_PASSWORD}
+    key-alias: ${DEMO_OAUTH_KEY_ALIAS:oauth2}
+    key-password: ${DEMO_OAUTH_KEY_PASSWORD}
 
 logging:
   level:

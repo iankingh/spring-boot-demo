@@ -1,79 +1,52 @@
 package com.xkcoding.oauth.controller;
 
-import com.xkcoding.oauth.AuthorizationTest;
-import org.junit.jupiter.api.DisplayName;
+import com.xkcoding.oauth.config.ResourceServerSecurityConfig;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.oauth2.client.OAuth2RestTemplate;
-import org.springframework.security.oauth2.client.resource.OAuth2AccessDeniedException;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
 
-import java.util.Arrays;
-import java.util.Collections;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.springframework.http.HttpMethod.GET;
+@WebMvcTest(TestController.class)
+@Import(ResourceServerSecurityConfig.class)
+class TestControllerTest {
+    @Autowired
+    private MockMvc mockMvc;
 
-/**
- * .
- *
- * @author <a href="https://echocow.cn">EchoCow</a>
- * @date 2020-01-09  15:46
- */
-public class TestControllerTest extends AuthorizationTest {
-
-    private static final String URL = "http://127.0.0.1:8081";
+    @MockitoBean
+    private JwtDecoder jwtDecoder;
 
     @Test
-    @DisplayName("ROLE_ADMIN 角色测试")
-    void testAdminRoleSucceedAndTestRoleFailedWhenPassed() {
-        OAuth2RestTemplate template = oauth2RestTemplate("admin", "123456", Collections.singletonList("READ"));
-        ResponseEntity<String> response = template.exchange(URL + "/admin", GET, null, String.class);
-        assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertEquals("ADMIN", response.getBody());
-        assertThrows(OAuth2AccessDeniedException.class, () -> template.exchange(URL + "/test", GET, null, String.class));
+    void requiresAuthentication() throws Exception {
+        mockMvc.perform(get("/read")).andExpect(status().isUnauthorized());
     }
 
     @Test
-    @DisplayName("ROLE_Test 角色测试")
-    void testTestRoleSucceedWhenPassed() {
-        OAuth2RestTemplate template = oauth2RestTemplate("test", "123456", Collections.singletonList("READ"));
-        ResponseEntity<String> response = template.exchange(URL + "/test", GET, null, String.class);
-        assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertEquals("TEST", response.getBody());
-        assertThrows(OAuth2AccessDeniedException.class, () -> template.exchange(URL + "/admin", GET, null, String.class));
+    void enforcesRoleBasedAccess() throws Exception {
+        mockMvc.perform(get("/admin").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+            .andExpect(status().isOk())
+            .andExpect(content().string("ADMIN"));
+        mockMvc.perform(get("/test").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+            .andExpect(status().isForbidden());
     }
 
     @Test
-    @DisplayName("SCOPE_READ 授权域测试")
-    void testScopeReadWhenPassed() {
-        OAuth2RestTemplate template = oauth2RestTemplate("admin", "123456", Collections.singletonList("READ"));
-        ResponseEntity<String> response = template.exchange(URL + "/read", GET, null, String.class);
-        assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertEquals("READ", response.getBody());
-        assertThrows(OAuth2AccessDeniedException.class, () -> template.exchange(URL + "/write", GET, null, String.class));
-    }
-
-    @Test
-    @DisplayName("SCOPE_WRITE 授权域测试")
-    void testScopeWriteWhenPassed() {
-        OAuth2RestTemplate template = oauth2RestTemplate("admin", "123456", Collections.singletonList("WRITE"));
-        ResponseEntity<String> response = template.exchange(URL + "/write", GET, null, String.class);
-        assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertEquals("WRITE", response.getBody());
-        assertThrows(OAuth2AccessDeniedException.class, () -> template.exchange(URL + "/read", GET, null, String.class));
-    }
-
-    @Test
-    @DisplayName("SCOPE 测试")
-    void testScopeWhenPassed() {
-        OAuth2RestTemplate template = oauth2RestTemplate("admin", "123456", Arrays.asList("READ", "WRITE"));
-        ResponseEntity<String> writeResponse = template.exchange(URL + "/write", GET, null, String.class);
-        assertEquals(HttpStatus.OK, writeResponse.getStatusCode());
-        assertEquals("WRITE", writeResponse.getBody());
-        ResponseEntity<String> readResponse = template.exchange(URL + "/read", GET, null, String.class);
-        assertEquals(HttpStatus.OK, readResponse.getStatusCode());
-        assertEquals("READ", readResponse.getBody());
+    void enforcesScopeBasedAccess() throws Exception {
+        mockMvc.perform(get("/read").with(jwt().authorities(new SimpleGrantedAuthority("SCOPE_READ"))))
+            .andExpect(status().isOk())
+            .andExpect(content().string("READ"));
+        mockMvc.perform(get("/write").with(jwt().authorities(new SimpleGrantedAuthority("SCOPE_READ"))))
+            .andExpect(status().isForbidden());
+        mockMvc.perform(get("/write").with(jwt().authorities(new SimpleGrantedAuthority("SCOPE_WRITE"))))
+            .andExpect(status().isOk())
+            .andExpect(content().string("WRITE"));
     }
 }

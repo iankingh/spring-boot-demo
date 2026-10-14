@@ -1,59 +1,29 @@
-= spring-boot-demo-oauth-resource-server
-Doc Writer <lzy@echocow.cn>
-v1.0, 2019-01-09
-:toc:
+= Spring Security Resource Server demo
 
-spring boot oauth2 资源服务器，同 授权服务器 一起使用。
+This module validates bearer JWTs using Spring Boot 4's OAuth2 Resource Server
+support. By default it reads signing keys from the local authorization
+server's `/oauth2/jwks` endpoint. Set `DEMO_OAUTH_JWK_SET_URI` when the
+authorization server is hosted elsewhere.
 
-> 使用 `spring security oauth`
+The authorization server issues access tokens through authorization code with
+PKCE. This resource server does not implement the deprecated password grant
+or use the legacy `OAuth2RestTemplate`.
 
-- JWT 解密，远程公钥获取
-- 基于角色访问控制
-- 基于应用授权域访问控制
+== Access control
 
-== jwt 解密
+`ResourceServerSecurityConfig` maps token scopes to `SCOPE_*` authorities and
+the access-token `authorities` claim to role authorities. `TestController`
+demonstrates `ROLE_ADMIN`, `ROLE_TEST`, `SCOPE_READ`, and `SCOPE_WRITE`
+method-security checks.
 
-要先获取 jwt 公钥
+== Tests
 
-[source,java]
-.OauthResourceTokenConfig
+Run the resource-server tests from the repository root:
+
+[source,shell]
 ----
-public class OauthResourceTokenConfig {
-    // ......
-    private String getPubKey() {
-        // 如果本地没有密钥，就从授权服务器中获取
-        return StringUtils.isEmpty(resourceServerProperties.getJwt().getKeyValue())
-            ? getKeyFromAuthorizationServer()
-            : resourceServerProperties.getJwt().getKeyValue();
-    }
-    // ......
-}
+mvn -pl demo-oauth/oauth-resource-server -am test
 ----
 
-然后配置进去
-
-[source, java]
-.OauthResourceServerConfig
-----
-public class OauthResourceServerConfig extends ResourceServerConfigurerAdapter {
-    @Override
-    public void configure(ResourceServerSecurityConfigurer resources) {
-        resources
-            .tokenStore(tokenStore)
-            .resourceId(resourceServerProperties.getResourceId());
-    }
-}
-----
-
-== 访问控制
-
-通过 `@EnableGlobalMethodSecurity(prePostEnabled = true)` 注解开启 `spring security` 的全局方法安全控制
-
-- `@PreAuthorize("hasRole('ADMIN')")` 校验角色
-- `@PreAuthorize("#oauth2.hasScope('READ')")` 校验令牌授权域
-
-== 测试
-
-测试用例： `com.xkcoding.oauth.controller.TestControllerTest`
-
-先获取 `token`，携带 `token` 去访问资源即可。
+MockMvc tests cover authentication, role/scope access decisions, and JWT claim
+conversion without requiring a running authorization server.

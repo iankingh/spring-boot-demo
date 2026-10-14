@@ -40,7 +40,7 @@ public class TestController {
      *
      * @return READ
      */
-    @PreAuthorize("#oauth2.hasScope('READ')")
+    @PreAuthorize("hasAuthority('SCOPE_READ')")
     @GetMapping("/read")
     public String read() {
         return "READ";
@@ -51,7 +51,7 @@ public class TestController {
      *
      * @return WRITE
      */
-    @PreAuthorize("#oauth2.hasScope('WRITE')")
+    @PreAuthorize("hasAuthority('SCOPE_WRITE')")
     @GetMapping("/write")
     public String write() {
         return "WRITE";
