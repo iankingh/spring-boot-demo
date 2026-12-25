@@ -2,9 +2,9 @@ package com.xkcoding.neo4j.model;
 
 import com.xkcoding.neo4j.config.CustomIdStrategy;
 import lombok.*;
-import org.neo4j.ogm.annotation.GeneratedValue;
-import org.neo4j.ogm.annotation.Id;
-import org.neo4j.ogm.annotation.NodeEntity;
+import org.springframework.data.neo4j.core.schema.GeneratedValue;
+import org.springframework.data.neo4j.core.schema.Id;
+import org.springframework.data.neo4j.core.schema.Node;
 
 /**
  * <p>
@@ -19,13 +19,13 @@ import org.neo4j.ogm.annotation.NodeEntity;
 @RequiredArgsConstructor(staticName = "of")
 @AllArgsConstructor
 @Builder
-@NodeEntity
+@Node
 public class Teacher {
     /**
      * 主键，自定义主键策略，使用UUID生成
      */
     @Id
-    @GeneratedValue(strategy = CustomIdStrategy.class)
+    @GeneratedValue(generatorClass = CustomIdStrategy.class)
     private String id;
 
     /**

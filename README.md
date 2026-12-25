@@ -20,6 +20,10 @@ CI 的全 reactor job 使用 Java 17，smoke matrix 使用 Java 17／25。模块
 
 构建时优先使用 Maven Central，并保留阿里云仓库以便查找旧依赖。在 fork 中启用 Actions 后，可从 GitHub CI 手动执行完整验证。新增的 `demo-actuator` 冒烟测试仅使用测试配置，不需要部署凭据。
 
+### Boot 4 模块兼容性
+
+完整打包会编译测试代码。CI 仅实际运行上面四个模块的测试。Elasticsearch 示例使用 HTTP 9200 与 Spring Data 查询 API，需要安装对应的 IK 分词器。Neo4j 使用 Bolt 7687 和 Spring Data Neo4j 映射，清理示例数据仅通过四个实体仓库执行。请使用隔离的示例数据库。连接外部服务前需单独核对服务版本和配置。
+
 ## 快速开始
 
 每个示例都是独立应用，通常只需构建和运行目标模块，不建议把整个仓库当成一个
