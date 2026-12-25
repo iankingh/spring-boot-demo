@@ -5,6 +5,7 @@ on:
     branches:
       - master
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -31,6 +32,7 @@ jobs:
         java: ['17', '25']
         module:
           - demo-helloworld
+          - demo-actuator
           - demo-properties
           - demo-exception-handler
     steps:
