@@ -4,7 +4,7 @@ import com.xkcoding.dynamic.datasource.model.DatasourceConfig;
 import com.xkcoding.dynamic.datasource.utils.SpringUtil;
 import com.zaxxer.hikari.HikariDataSource;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.boot.autoconfigure.jdbc.DataSourceProperties;
+import org.springframework.boot.jdbc.autoconfigure.DataSourceProperties;
 
 import java.sql.Connection;
 import java.sql.SQLException;

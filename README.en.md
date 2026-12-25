@@ -20,8 +20,11 @@ runtime-tested.
 The historical baseline was Java 8 / Spring Boot `2.1.0.RELEASE`; the existing
 migration is no longer Java 8 compatible. The full-reactor CI job uses Java 17;
 the smoke matrix uses Java 17 and 25. Some modules retain
-legacy dependencies and configuration; the three smoke modules do not prove that
+legacy dependencies and configuration; the four smoke modules do not prove that
 the full reactor or external-service modules have completed migration.
+
+The build checks Maven Central first and keeps the Aliyun repository as a fallback
+for older dependencies. Forks with Actions enabled can run GitHub CI manually.
 
 ## Quick start
 

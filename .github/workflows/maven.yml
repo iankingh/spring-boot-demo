@@ -5,6 +5,7 @@ on:
     branches:
       - master
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -21,7 +22,7 @@ jobs:
           java-version: '17'
           cache: maven
       - name: Package the full reactor
-        run: mvn clean package -DskipTests=true -Dmaven.javadoc.skip=true -B -V
+        run: mvn --fail-at-end --no-transfer-progress clean package -DskipTests=true -Dmaven.javadoc.skip=true -B -V
 
   smoke-test:
     runs-on: ubuntu-latest
@@ -31,6 +32,7 @@ jobs:
         java: ['17', '25']
         module:
           - demo-helloworld
+          - demo-actuator
           - demo-properties
           - demo-exception-handler
     steps:

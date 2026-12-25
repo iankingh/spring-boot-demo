@@ -1,7 +1,6 @@
 spring:
-  data:
-    neo4j:
-      uri: bolt://localhost
+  neo4j:
+    uri: bolt://localhost:7687
+    authentication:
       username: neo4j
       password: ${DEMO_NEO4J_SRC_MAIN_RESOURCES_PASSWORD}
-      open-in-view: false

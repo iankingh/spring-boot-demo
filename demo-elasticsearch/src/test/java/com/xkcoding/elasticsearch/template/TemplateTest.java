@@ -4,7 +4,7 @@ import com.xkcoding.elasticsearch.SpringBootDemoElasticsearchApplicationTests;
 import com.xkcoding.elasticsearch.model.Person;
 import org.junit.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.elasticsearch.core.ElasticsearchTemplate;
+import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 
 /**
  * <p>
@@ -16,7 +16,7 @@ import org.springframework.data.elasticsearch.core.ElasticsearchTemplate;
  */
 public class TemplateTest extends SpringBootDemoElasticsearchApplicationTests {
     @Autowired
-    private ElasticsearchTemplate esTemplate;
+    private ElasticsearchOperations esTemplate;
 
     /**
      * 测试 ElasticTemplate 创建 index
@@ -24,10 +24,10 @@ public class TemplateTest extends SpringBootDemoElasticsearchApplicationTests {
     @Test
     public void testCreateIndex() {
         // 创建索引，会根据Item类的@Document注解信息来创建
-        esTemplate.createIndex(Person.class);
+        esTemplate.indexOps(Person.class).create();
 
         // 配置映射，会根据Item类中的id、Field等字段来自动完成映射
-        esTemplate.putMapping(Person.class);
+        esTemplate.indexOps(Person.class).putMapping();
     }
 
     /**
@@ -35,6 +35,6 @@ public class TemplateTest extends SpringBootDemoElasticsearchApplicationTests {
      */
     @Test
     public void testDeleteIndex() {
-        esTemplate.deleteIndex(Person.class);
+        esTemplate.indexOps(Person.class).delete();
     }
 }

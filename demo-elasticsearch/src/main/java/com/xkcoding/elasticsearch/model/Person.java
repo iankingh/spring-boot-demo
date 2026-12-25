@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.elasticsearch.annotations.Document;
+import org.springframework.data.elasticsearch.annotations.Setting;
 import org.springframework.data.elasticsearch.annotations.Field;
 import org.springframework.data.elasticsearch.annotations.FieldType;
 
@@ -19,7 +20,8 @@ import java.util.Date;
  * @author yangkai.shen
  * @date Created in 2018-12-20 17:29
  */
-@Document(indexName = EsConsts.INDEX_NAME, type = EsConsts.TYPE_NAME, shards = 1, replicas = 0)
+@Document(indexName = EsConsts.INDEX_NAME)
+@Setting(shards = 1, replicas = 0)
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

@@ -14,9 +14,6 @@ import com.xkcoding.neo4j.repository.ClassRepository;
 import com.xkcoding.neo4j.repository.LessonRepository;
 import com.xkcoding.neo4j.repository.StudentRepository;
 import com.xkcoding.neo4j.repository.TeacherRepository;
-import org.neo4j.ogm.session.Session;
-import org.neo4j.ogm.session.SessionFactory;
-import org.neo4j.ogm.transaction.Transaction;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,9 +43,6 @@ public class NeoService {
 
     @Autowired
     private TeacherRepository teacherRepo;
-
-    @Autowired
-    private SessionFactory sessionFactory;
 
     /**
      * 初始化数据
@@ -103,14 +97,6 @@ public class NeoService {
      */
     @Transactional
     public void delete() {
-        // 使用语句删除
-        Session session = sessionFactory.openSession();
-        Transaction transaction = session.beginTransaction();
-        session.query("match (n)-[r]-() delete n,r", Maps.newHashMap());
-        session.query("match (n)-[r]-() delete r", Maps.newHashMap());
-        session.query("match (n) delete n", Maps.newHashMap());
-        transaction.commit();
-
         // 使用 repository 删除
         studentRepo.deleteAll();
         classRepo.deleteAll();
@@ -127,7 +113,20 @@ public class NeoService {
      */
     public List<Lesson> findLessonsFromStudent(String studentName, int depth) {
         List<Lesson> lessons = Lists.newArrayList();
-        studentRepo.findByName(studentName, depth).ifPresent(student -> lessons.addAll(student.getLessons()));
+        if (depth == 0) return lessons;
+        studentRepo.findByName(studentName).ifPresent(student -> {
+            if (student.getLessons() == null) return;
+            for (Lesson lesson : student.getLessons()) {
+                if (depth == 1) {
+                    Lesson shallow = new Lesson();
+                    shallow.setId(lesson.getId());
+                    shallow.setName(lesson.getName());
+                    lessons.add(shallow);
+                } else {
+                    lessons.add(lesson);
+                }
+            }
+        });
         return lessons;
     }
 

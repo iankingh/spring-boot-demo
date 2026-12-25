@@ -1,26 +1,19 @@
 package com.xkcoding.elasticsearch.repository;
 
 import cn.hutool.core.date.DateUtil;
-import cn.hutool.json.JSONUtil;
 import com.google.common.collect.Lists;
 import com.xkcoding.elasticsearch.SpringBootDemoElasticsearchApplicationTests;
 import com.xkcoding.elasticsearch.model.Person;
 import lombok.extern.slf4j.Slf4j;
-import org.elasticsearch.index.query.MatchQueryBuilder;
-import org.elasticsearch.index.query.QueryBuilders;
-import org.elasticsearch.search.aggregations.AggregationBuilders;
-import org.elasticsearch.search.aggregations.bucket.terms.StringTerms;
-import org.elasticsearch.search.aggregations.metrics.avg.InternalAvg;
-import org.elasticsearch.search.sort.SortBuilders;
-import org.elasticsearch.search.sort.SortOrder;
+import co.elastic.clients.elasticsearch._types.aggregations.Aggregation;
+import org.springframework.data.elasticsearch.client.elc.ElasticsearchAggregations;
+import org.springframework.data.elasticsearch.client.elc.NativeQuery;
+import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
+import org.springframework.data.elasticsearch.core.SearchHitSupport;
 import org.junit.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
-import org.springframework.data.elasticsearch.core.aggregation.AggregatedPage;
-import org.springframework.data.elasticsearch.core.query.FetchSourceFilter;
-import org.springframework.data.elasticsearch.core.query.NativeSearchQueryBuilder;
 
 import java.util.List;
 
@@ -36,6 +29,9 @@ import java.util.List;
 public class PersonRepositoryTest extends SpringBootDemoElasticsearchApplicationTests {
     @Autowired
     private PersonRepository repo;
+
+    @Autowired
+    private ElasticsearchOperations operations;
 
     /**
      * 测试新增
@@ -109,83 +105,42 @@ public class PersonRepositoryTest extends SpringBootDemoElasticsearchApplication
     @Test
     public void advanceSelect() {
         // QueryBuilders 提供了很多静态方法，可以实现大部分查询条件的封装
-        MatchQueryBuilder queryBuilder = QueryBuilders.matchQuery("name", "孙权");
-        log.info("【queryBuilder】= {}", queryBuilder.toString());
-
-        repo.search(queryBuilder).forEach(person -> log.info("【person】= {}", person));
+        NativeQuery query = NativeQuery.builder()
+            .withQuery(q -> q.match(m -> m.field("name").query("孙权"))).build();
+        operations.search(query, Person.class).forEach(hit -> log.info("【person】= {}", hit.getContent()));
     }
 
-    /**
-     * 自定义高级查询
-     */
     @Test
     public void customAdvanceSelect() {
-        // 构造查询条件
-        NativeSearchQueryBuilder queryBuilder = new NativeSearchQueryBuilder();
-        // 添加基本的分词条件
-        queryBuilder.withQuery(QueryBuilders.matchQuery("remark", "东汉"));
-        // 排序条件
-        queryBuilder.withSort(SortBuilders.fieldSort("age").order(SortOrder.DESC));
-        // 分页条件
-        queryBuilder.withPageable(PageRequest.of(0, 2));
-        Page<Person> people = repo.search(queryBuilder.build());
+        PageRequest page = PageRequest.of(0, 2, Sort.by(Sort.Direction.DESC, "age"));
+        NativeQuery query = NativeQuery.builder()
+            .withQuery(q -> q.match(m -> m.field("remark").query("东汉")))
+            .withPageable(page).build();
+        var people = SearchHitSupport.searchPageFor(operations.search(query, Person.class), page);
         log.info("【people】总条数 = {}", people.getTotalElements());
         log.info("【people】总页数 = {}", people.getTotalPages());
-        people.forEach(person -> log.info("【person】= {}，年龄 = {}", person.getName(), person.getAge()));
+        people.forEach(hit -> log.info("【person】= {}，年龄 = {}", hit.getContent().getName(), hit.getContent().getAge()));
     }
 
-    /**
-     * 测试聚合，测试平均年龄
-     */
+    private ElasticsearchAggregations aggregate(String name, Aggregation aggregation) {
+        NativeQuery query = NativeQuery.builder().withAggregation(name, aggregation).withMaxResults(0).build();
+        return (ElasticsearchAggregations) operations.search(query, Person.class).getAggregations();
+    }
+
     @Test
     public void agg() {
-        // 构造查询条件
-        NativeSearchQueryBuilder queryBuilder = new NativeSearchQueryBuilder();
-        // 不查询任何结果
-        queryBuilder.withSourceFilter(new FetchSourceFilter(new String[]{""}, null));
-
-        // 平均年龄
-        queryBuilder.addAggregation(AggregationBuilders.avg("avg").field("age"));
-
-        log.info("【queryBuilder】= {}", JSONUtil.toJsonStr(queryBuilder.build()));
-
-        AggregatedPage<Person> people = (AggregatedPage<Person>) repo.search(queryBuilder.build());
-        double avgAge = ((InternalAvg) people.getAggregation("avg")).getValue();
-        log.info("【avgAge】= {}", avgAge);
+        var stats = aggregate("avg", Aggregation.of(a -> a.avg(avg -> avg.field("age"))));
+        log.info("【avgAge】= {}", stats.get("avg").aggregation().getAggregate().avg().value());
     }
 
-    /**
-     * 测试高级聚合查询，每个国家的人有几个，每个国家的平均年龄是多少
-     */
     @Test
     public void advanceAgg() {
-        // 构造查询条件
-        NativeSearchQueryBuilder queryBuilder = new NativeSearchQueryBuilder();
-        // 不查询任何结果
-        queryBuilder.withSourceFilter(new FetchSourceFilter(new String[]{""}, null));
-
-        // 1. 添加一个新的聚合，聚合类型为terms，聚合名称为country，聚合字段为age
-        queryBuilder.addAggregation(AggregationBuilders.terms("country").field("country")
-            // 2. 在国家聚合桶内进行嵌套聚合，求平均年龄
-            .subAggregation(AggregationBuilders.avg("avg").field("age")));
-
-        log.info("【queryBuilder】= {}", JSONUtil.toJsonStr(queryBuilder.build()));
-
-        // 3. 查询
-        AggregatedPage<Person> people = (AggregatedPage<Person>) repo.search(queryBuilder.build());
-
-        // 4. 解析
-        // 4.1. 从结果中取出名为 country 的那个聚合，因为是利用String类型字段来进行的term聚合，所以结果要强转为StringTerm类型
-        StringTerms country = (StringTerms) people.getAggregation("country");
-        // 4.2. 获取桶
-        List<StringTerms.Bucket> buckets = country.getBuckets();
-        for (StringTerms.Bucket bucket : buckets) {
-            // 4.3. 获取桶中的key，即国家名称  4.4. 获取桶中的文档数量
-            log.info("{} 总共有 {} 人", bucket.getKeyAsString(), bucket.getDocCount());
-            // 4.5. 获取子聚合结果：
-            InternalAvg avg = (InternalAvg) bucket.getAggregations().asMap().get("avg");
-            log.info("平均年龄：{}", avg);
+        var stats = aggregate("country", Aggregation.of(a -> a.terms(t -> t.field("country"))
+            .aggregations("avg", sub -> sub.avg(avg -> avg.field("age")))));
+        var country = stats.get("country").aggregation().getAggregate().sterms();
+        for (var bucket : country.buckets().array()) {
+            log.info("{} 总共有 {} 人", bucket.key().stringValue(), bucket.docCount());
+            log.info("平均年龄：{}", bucket.aggregations().get("avg").avg().value());
         }
     }
-
 }

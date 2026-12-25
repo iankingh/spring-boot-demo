@@ -3,10 +3,10 @@ package com.xkcoding.neo4j.model;
 import com.xkcoding.neo4j.config.CustomIdStrategy;
 import com.xkcoding.neo4j.constants.NeoConsts;
 import lombok.*;
-import org.neo4j.ogm.annotation.GeneratedValue;
-import org.neo4j.ogm.annotation.Id;
-import org.neo4j.ogm.annotation.NodeEntity;
-import org.neo4j.ogm.annotation.Relationship;
+import org.springframework.data.neo4j.core.schema.GeneratedValue;
+import org.springframework.data.neo4j.core.schema.Id;
+import org.springframework.data.neo4j.core.schema.Node;
+import org.springframework.data.neo4j.core.schema.Relationship;
 
 /**
  * <p>
@@ -21,13 +21,13 @@ import org.neo4j.ogm.annotation.Relationship;
 @RequiredArgsConstructor(staticName = "of")
 @AllArgsConstructor
 @Builder
-@NodeEntity
+@Node
 public class Class {
     /**
      * 主键
      */
     @Id
-    @GeneratedValue(strategy = CustomIdStrategy.class)
+    @GeneratedValue(generatorClass = CustomIdStrategy.class)
     private String id;
 
     /**
