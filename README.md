@@ -18,7 +18,7 @@
 CI 的全 reactor job 使用 Java 17，smoke matrix 使用 Java 17／25。模块仍保留部分历史依赖与配置，四个 smoke 模块的成功不表示
 整个 reactor 或依赖外部服务的模块已完成迁移与运行验证。
 
-在 fork 中启用 Actions 后，可从 GitHub CI 手动执行完整验证。新增的 `demo-actuator` 冒烟测试仅使用测试配置，不需要部署凭据。
+构建时优先使用 Maven Central，并保留阿里云仓库以便查找旧依赖。在 fork 中启用 Actions 后，可从 GitHub CI 手动执行完整验证。新增的 `demo-actuator` 冒烟测试仅使用测试配置，不需要部署凭据。
 
 ## 快速开始
 

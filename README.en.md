@@ -23,6 +23,9 @@ the smoke matrix uses Java 17 and 25. Some modules retain
 legacy dependencies and configuration; the four smoke modules do not prove that
 the full reactor or external-service modules have completed migration.
 
+The build checks Maven Central first and keeps the Aliyun repository as a fallback
+for older dependencies. Forks with Actions enabled can run GitHub CI manually.
+
 ## Quick start
 
 Each example is an independent application. Build and run the module you need
